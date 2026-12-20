@@ -5,6 +5,13 @@ import prefixSelector from 'postcss-prefix-selector';
 import sanitizeHtml from 'sanitize-html';
 import type { Database, SqlJsStatic } from 'sql.js';
 import initSqlJs from 'sql.js/dist/sql-asm.js';
+import {
+	addHeadingIds,
+	collectToc,
+	readingMinutes,
+	removeDuplicateTitle,
+	type TocEntry,
+} from './article-html';
 import type { Language } from './site-copy';
 
 export interface SitePost {
@@ -22,6 +29,8 @@ export interface SitePost {
 	styles?: string;
 	alternateSlug?: string;
 	language: Language;
+	readingMinutes?: number;
+	toc?: TocEntry[];
 }
 
 interface BlogHeaderTranslation {
@@ -201,7 +210,7 @@ function rewriteSrcset(value: string, baseUrl: string) {
 
 function sanitizeArticle(html: string, baseUrl: string) {
 	const urlAttributes = new Set(['href', 'src', 'poster']);
-	return sanitizeHtml(html, {
+	const sanitized = sanitizeHtml(html, {
 		allowedTags: [
 			...sanitizeHtml.defaults.allowedTags,
 			'article',
@@ -252,6 +261,7 @@ function sanitizeArticle(html: string, baseUrl: string) {
 			},
 		},
 	});
+	return addHeadingIds(sanitized);
 }
 
 function rewriteCssUrls(css: string, baseUrl: string) {
@@ -303,9 +313,12 @@ async function loadArticle(
 		htmlResponse.text(),
 		cssResponse.text(),
 	]);
+	const body = removeDuplicateTitle(sanitizeArticle(html, baseUrl), post.title);
 	return {
 		...post,
-		body: sanitizeArticle(html, baseUrl),
+		body,
+		toc: collectToc(body),
+		readingMinutes: readingMinutes(body),
 		styles: await scopeArticleCss(css, post.id, baseUrl),
 	};
 }

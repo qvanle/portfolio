@@ -10,12 +10,14 @@ interface PageShellProps {
 	children: ReactNode;
 	splashCursorSize?: 'default' | 'small';
 	particleCount?: number;
+	article?: boolean;
 }
 
 export default function PageShell({
 	children,
 	splashCursorSize = 'default',
 	particleCount,
+	article = false,
 }: PageShellProps) {
 	const splashProps =
 		splashCursorSize === 'small'
@@ -39,13 +41,14 @@ export default function PageShell({
 	}, []);
 
 	const mounted = touchOnly !== null;
-	const showParticles = mounted && reduceMotion !== true;
-	const showSplash = showParticles && touchOnly === false;
+	const showParticles = mounted && reduceMotion !== true && !article;
+	const showSplash =
+		mounted && reduceMotion !== true && !article && touchOnly === false;
 
 	// SplashCursor always wraps the page, so toggling the effect never remounts it.
 	return (
 		<main className='relative min-h-svh overflow-hidden'>
-			<TopbarNav />
+			{article ? <TopbarNav hideOnScroll /> : <TopbarNav />}
 			<SplashCursor
 				disabled={!showSplash}
 				containerClassName='min-h-svh w-screen'

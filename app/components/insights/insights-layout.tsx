@@ -1,7 +1,6 @@
 'use client';
 
 import classNames from 'classnames';
-import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import type { SitePost } from '../../data/posts';
 import {
@@ -19,7 +18,6 @@ import SectionReveal from '../site/section-reveal';
 
 interface InsightsLayoutProps {
 	posts: Record<Language, SitePost[]>;
-	children: ReactNode;
 }
 
 // CSS animation (see tailwind.css) instead of a JS one: the SSR HTML must not ship
@@ -31,7 +29,6 @@ const fadeUp = (delay: number) => ({
 
 export default function InsightsLayout({
 	posts: postsByLanguage,
-	children,
 }: InsightsLayoutProps) {
 	const { language } = useLanguage();
 	const posts = postsByLanguage[language];
@@ -196,7 +193,6 @@ export default function InsightsLayout({
 			</section>
 
 			<Footer />
-			{children}
 		</PageShell>
 	);
 }

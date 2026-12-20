@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import PostModal from '../../components/insights/post-modal';
+import ArticlePage from '../../components/insights/article-page';
 import JsonLd from '../../components/seo/json-ld';
 import {
 	getAllPostRoutes,
@@ -88,10 +88,21 @@ export default async function Page({ params }: PageProps) {
 	const { post, language } = loaded;
 
 	const allPosts = await getInsightsPosts(language);
+	const index = allPosts.findIndex((p) => p.slug === slug);
+	const next = index > 0 ? allPosts[index - 1] : null;
+	const prev =
+		index >= 0 && index < allPosts.length - 1 ? allPosts[index + 1] : null;
 	const others = allPosts.filter((p) => p.slug !== slug);
-	const sameCategory = others.filter((p) => p.category === post.category);
-	const different = others.filter((p) => p.category !== post.category);
-	const relatedPosts = [...sameCategory, ...different].slice(0, 3);
+	const ordered = [
+		...others.filter((p) => p.category === post.category),
+		...others.filter((p) => p.category !== post.category),
+	];
+	const withoutNeighbours = ordered.filter(
+		(p) => p.slug !== prev?.slug && p.slug !== next?.slug,
+	);
+	const relatedPosts = (
+		withoutNeighbours.length >= 3 ? withoutNeighbours : ordered
+	).slice(0, 3);
 
 	const postUrl = `${siteUrl}/insights/${post.slug}`;
 
@@ -141,7 +152,12 @@ export default async function Page({ params }: PageProps) {
 					],
 				}}
 			/>
-			<PostModal post={post} relatedPosts={relatedPosts} />
+			<ArticlePage
+				post={post}
+				prev={prev}
+				next={next}
+				relatedPosts={relatedPosts}
+			/>
 		</>
 	);
 }

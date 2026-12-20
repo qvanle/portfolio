@@ -327,8 +327,3 @@ html[data-transition="language"]::view-transition-old(theme) {
 .post-body h1 {
 	letter-spacing: -0.02em !important;
 }
-
-/* The floating nav pill would sit on top of the article while reading. */
-body[data-post-open] [data-topbar-pill] {
-	display: none;
-}

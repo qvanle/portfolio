@@ -62,6 +62,10 @@ interface InsightsCopy {
 	categories: Record<string, string>;
 	relatedLabel: string;
 	backLabel: string;
+	readingTime: (minutes: number) => string;
+	onThisPage: string;
+	older: string;
+	newer: string;
 }
 
 interface DrawerCopy {
@@ -156,6 +160,10 @@ export const siteCopy: Record<Language, SiteLanguageCopy> = {
 			},
 			relatedLabel: 'More to read',
 			backLabel: 'All articles',
+			readingTime: (minutes) => `${minutes} min read`,
+			onThisPage: 'On this page',
+			older: 'Older',
+			newer: 'Newer',
 		},
 		drawer: {
 			title: 'Build, share, and give back.',
@@ -239,6 +247,10 @@ export const siteCopy: Record<Language, SiteLanguageCopy> = {
 			},
 			relatedLabel: 'Đọc thêm',
 			backLabel: 'Tất cả bài viết',
+			readingTime: (minutes) => `${minutes} phút đọc`,
+			onThisPage: 'Trong bài này',
+			older: 'Bài cũ hơn',
+			newer: 'Bài mới hơn',
 		},
 		drawer: {
 			title: 'Xây dựng, chia sẻ, và đóng góp lại.',

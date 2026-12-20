@@ -1,0 +1,346 @@
+'use client';
+
+import classNames from 'classnames';
+import { useReducedMotion } from 'motion/react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import type { SitePost } from '../../data/posts';
+import { categoryLabel, getSiteCopy } from '../../data/site-copy';
+import { merryWeather } from '../../fonts';
+import { coverFit } from '../../lib/site-config';
+import { useLanguage } from '../i18n/language-provider';
+import Footer from '../site/footer';
+import PageShell from '../site/page-shell';
+import PostCard from '../site/post-card';
+
+interface ArticlePageProps {
+	post: SitePost;
+	prev: SitePost | null;
+	next: SitePost | null;
+	relatedPosts: SitePost[];
+}
+
+const gradients = [
+	'from-amber-400/80 to-orange-500/80',
+	'from-emerald-400/80 to-teal-500/80',
+	'from-violet-400/80 to-purple-500/80',
+	'from-sky-400/80 to-blue-500/80',
+	'from-rose-400/80 to-pink-500/80',
+];
+
+function formatPostDate(value: string, locale: 'en' | 'vi') {
+	return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
+		weekday: 'long',
+		month: 'long',
+		day: 'numeric',
+		year: 'numeric',
+	}).format(new Date(value));
+}
+
+function gradientIndexForSlug(slug: string) {
+	let hash = 0;
+	for (const char of slug) {
+		hash = (hash * 31 + char.charCodeAt(0)) | 0;
+	}
+	return Math.abs(hash) % gradients.length;
+}
+
+export default function ArticlePage({
+	post,
+	prev,
+	next,
+	relatedPosts,
+}: ArticlePageProps) {
+	const router = useRouter();
+	const { language } = useLanguage();
+	const copy = getSiteCopy(language);
+	const reduceMotion = useReducedMotion();
+	const gradientIndex = gradientIndexForSlug(post.slug);
+	const toc = post.toc ?? [];
+	const articleRef = useRef<HTMLDivElement>(null);
+	const barRef = useRef<HTMLDivElement>(null);
+	const [activeId, setActiveId] = useState<string | null>(null);
+
+	// Each post is a static page in one language; follow the reader's language
+	// to the translated slug, on arrival and whenever they switch.
+	const switched = useRef(false);
+	useEffect(() => {
+		let target = language;
+		if (!switched.current) {
+			switched.current = true;
+			try {
+				const stored = window.localStorage.getItem('site-language');
+				if (stored === 'en' || stored === 'vi') target = stored;
+			} catch {
+				// ignore storage failures
+			}
+		}
+		if (target !== post.language && post.alternateSlug) {
+			router.replace(`/insights/${post.alternateSlug}`);
+		}
+	}, [language, post.language, post.alternateSlug, router]);
+
+	// One rAF-batched scroll handler: the progress bar is written straight to the
+	// element, and the active TOC heading is the last one past the top 30% of the
+	// viewport. Measured on every scroll (not an IntersectionObserver), so it stays
+	// right after Next restores or resets the scroll position on navigation.
+	useEffect(() => {
+		const ids = toc.map((item) => item.id);
+		let frame = 0;
+		const update = () => {
+			frame = 0;
+			const el = articleRef.current;
+			const bar = barRef.current;
+			if (!el) return;
+			if (bar) {
+				const rect = el.getBoundingClientRect();
+				let p = 0;
+				if (rect.top < window.innerHeight && rect.height > 0) {
+					p = (window.innerHeight - rect.top) / rect.height;
+				}
+				if (rect.bottom <= window.innerHeight) p = 1;
+				bar.style.transform = `scaleX(${Math.min(1, Math.max(0, p))})`;
+			}
+			const line = window.innerHeight * 0.3;
+			let current: string | null = null;
+			// Looked up each time: after a client-side navigation the body HTML can be
+			// re-inserted, which would leave elements captured earlier detached.
+			for (const id of ids) {
+				const heading = el.querySelector(`#${CSS.escape(id)}`);
+				if (heading && heading.getBoundingClientRect().top <= line)
+					current = id;
+			}
+			setActiveId(current);
+		};
+		const schedule = () => {
+			if (!frame) frame = requestAnimationFrame(update);
+		};
+		update();
+		window.addEventListener('scroll', schedule, { passive: true });
+		window.addEventListener('resize', schedule);
+		return () => {
+			window.removeEventListener('scroll', schedule);
+			window.removeEventListener('resize', schedule);
+			if (frame) cancelAnimationFrame(frame);
+		};
+	}, [toc]);
+
+	const jump = (event: React.MouseEvent, id: string) => {
+		event.preventDefault();
+		document.getElementById(id)?.scrollIntoView({
+			behavior: reduceMotion ? 'auto' : 'smooth',
+			block: 'start',
+		});
+		history.replaceState(null, '', `#${id}`);
+		setActiveId(id);
+	};
+
+	const category = post.category ? categoryLabel(language, post.category) : '';
+
+	const tocLinks = (className: (level: number, id: string) => string) =>
+		toc.map((item) => (
+			<li key={item.id}>
+				<a
+					href={`#${item.id}`}
+					onClick={(e) => jump(e, item.id)}
+					className={className(item.level, item.id)}
+					data-skip-splash-cursor
+				>
+					{item.text}
+				</a>
+			</li>
+		));
+
+	return (
+		<PageShell article>
+			<div
+				ref={barRef}
+				aria-hidden='true'
+				className='fixed top-0 right-0 left-0 z-[60] h-[3px] origin-left bg-primary-500'
+				style={{ transform: 'scaleX(0)' }}
+			/>
+			<div className='mx-auto max-w-6xl px-6 pt-28 pb-16 sm:px-8 lg:px-16'>
+				<div className='xl:grid xl:grid-cols-[minmax(0,1fr)_14rem] xl:gap-12'>
+					<div className='min-w-0 max-w-3xl'>
+						<nav className='mb-6 text-sm text-black/50 dark:text-white/45'>
+							<Link
+								href='/insights'
+								className='transition-colors hover:text-primary-500'
+								data-skip-splash-cursor
+							>
+								← {copy.insights.backLabel}
+							</Link>
+							{category && (
+								<>
+									{' / '}
+									<span>{category}</span>
+								</>
+							)}
+						</nav>
+
+						{post.image ? (
+							<div className='mb-8 aspect-[2/1] max-h-[22rem] w-full overflow-hidden rounded-2xl'>
+								<img
+									src={post.image}
+									alt={post.title}
+									className={classNames(
+										'h-full w-full',
+										coverFit[post.id] === 'contain'
+											? 'bg-white object-contain'
+											: 'object-cover',
+									)}
+								/>
+							</div>
+						) : (
+							<div
+								className={`mb-8 h-20 w-full rounded-2xl bg-gradient-to-br sm:h-28 ${gradients[gradientIndex]}`}
+							/>
+						)}
+
+						<header className='mb-8'>
+							<h1
+								className={classNames(
+									merryWeather.className,
+									'text-3xl leading-tight sm:text-4xl lg:text-5xl',
+								)}
+							>
+								{post.title}
+							</h1>
+							<p className='mt-4 text-sm text-black/50 dark:text-white/45'>
+								{formatPostDate(post.publishedAt, language)} ·{' '}
+								{copy.insights.readingTime(post.readingMinutes ?? 1)}
+							</p>
+							{post.tags.length > 0 && (
+								<ul className='mt-4 flex flex-wrap gap-2'>
+									{post.tags.map((tag) => (
+										<li
+											key={tag}
+											className='rounded-full border border-black/10 px-3 py-1 text-xs text-black/55 dark:border-white/15 dark:text-white/50'
+										>
+											{tag}
+										</li>
+									))}
+								</ul>
+							)}
+						</header>
+
+						{toc.length >= 2 && (
+							<details className='mb-8 rounded-xl border border-black/10 px-4 py-3 text-sm xl:hidden dark:border-white/15'>
+								<summary
+									className='cursor-pointer font-medium'
+									data-skip-splash-cursor
+								>
+									{copy.insights.onThisPage}
+								</summary>
+								<ul className='mt-3 space-y-2'>
+									{tocLinks((level) =>
+										classNames(
+											'block text-black/60 hover:text-primary-500 dark:text-white/55',
+											level === 3 && 'pl-3',
+										),
+									)}
+								</ul>
+							</details>
+						)}
+
+						{post.body ? (
+							<div
+								ref={articleRef}
+								data-blog-post={post.id}
+								className='post-body [&_h2]:scroll-mt-24 [&_h3]:scroll-mt-24'
+							>
+								{post.styles && (
+									<style dangerouslySetInnerHTML={{ __html: post.styles }} />
+								)}
+								<div dangerouslySetInnerHTML={{ __html: post.body }} />
+							</div>
+						) : (
+							<div ref={articleRef}>
+								<p className='text-lg leading-8 text-black/60 dark:text-white/55'>
+									{post.excerpt}
+								</p>
+							</div>
+						)}
+
+						<div className='mt-16 grid gap-6 border-t border-black/8 pt-8 sm:grid-cols-2 dark:border-white/8'>
+							{prev ? (
+								<Link
+									href={`/insights/${prev.slug}`}
+									className='group block'
+									data-skip-splash-cursor
+								>
+									<span className='text-xs uppercase tracking-[0.2em] text-black/40 dark:text-white/40'>
+										← {copy.insights.older}
+									</span>
+									<span className='mt-2 block font-medium transition-colors group-hover:text-primary-500'>
+										{prev.title}
+									</span>
+								</Link>
+							) : (
+								<div />
+							)}
+							{next ? (
+								<Link
+									href={`/insights/${next.slug}`}
+									className='group block text-right'
+									data-skip-splash-cursor
+								>
+									<span className='text-xs uppercase tracking-[0.2em] text-black/40 dark:text-white/40'>
+										{copy.insights.newer} →
+									</span>
+									<span className='mt-2 block font-medium transition-colors group-hover:text-primary-500'>
+										{next.title}
+									</span>
+								</Link>
+							) : (
+								<div />
+							)}
+						</div>
+					</div>
+
+					{toc.length >= 2 && (
+						<aside className='hidden xl:block'>
+							<nav className='sticky top-24 self-start'>
+								<p className='mb-3 text-xs uppercase tracking-[0.28em] text-black/40 dark:text-white/40'>
+									{copy.insights.onThisPage}
+								</p>
+								<ul className='space-y-2 text-sm'>
+									{tocLinks((level, id) =>
+										classNames(
+											'block border-l-2 py-0.5 pl-3 transition-colors',
+											level === 3 && 'pl-6',
+											activeId === id
+												? 'border-primary-500 text-primary-500'
+												: 'border-transparent text-black/55 hover:text-primary-500 dark:text-white/50',
+										),
+									)}
+								</ul>
+							</nav>
+						</aside>
+					)}
+				</div>
+
+				{relatedPosts.length > 0 && (
+					<div className='mt-16 border-t border-black/8 pt-10 dark:border-white/8'>
+						<p className='mb-6 text-xs uppercase tracking-[0.28em] text-black/40 dark:text-white/40'>
+							{copy.insights.relatedLabel}
+						</p>
+						<div className='grid gap-6 sm:grid-cols-2 lg:grid-cols-3'>
+							{relatedPosts.map((related, i) => (
+								<PostCard
+									key={related.slug}
+									post={related}
+									index={i}
+									locale={language}
+									href={`/insights/${related.slug}`}
+								/>
+							))}
+						</div>
+					</div>
+				)}
+			</div>
+			<Footer />
+		</PageShell>
+	);
+}

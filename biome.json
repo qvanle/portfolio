@@ -96,7 +96,7 @@
       }
     },
     {
-      "includes": ["app/components/insights/post-modal.tsx"],
+      "includes": ["app/components/insights/article-page.tsx"],
       "linter": {
         "rules": {
           "security": {
