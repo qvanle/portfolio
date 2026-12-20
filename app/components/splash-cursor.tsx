@@ -85,14 +85,12 @@ function SplashCursor({
 		);
 		splashVisObserver.observe(container);
 
+		let frameId = 0;
 		function updateFrame() {
+			frameId = requestAnimationFrame(updateFrame);
 			const dt = simulation.beginFrame();
-			if (!splashVisible || document.hidden) {
-				requestAnimationFrame(updateFrame);
-				return;
-			}
+			if (!splashVisible || document.hidden) return;
 			simulation.stepAndRender(dt);
-			requestAnimationFrame(updateFrame);
 		}
 
 		// Helper to check if element should skip splash cursor
@@ -112,13 +110,8 @@ function SplashCursor({
 
 		// Helper to get position relative to container
 		function getRelativePosition(clientX: number, clientY: number) {
-			// container is guaranteed to be non-null due to early return check above
-			// biome-ignore lint/style/noNonNullAssertion: container is checked for null at useEffect entry
-			const rect = container!.getBoundingClientRect();
-			return {
-				x: clientX - rect.left,
-				y: clientY - rect.top,
-			};
+			// The canvas is fixed to the viewport, so client coordinates are canvas ones.
+			return { x: clientX, y: clientY };
 		}
 
 		const handleMouseDown = (e: MouseEvent) => {
@@ -202,6 +195,7 @@ function SplashCursor({
 			container.removeEventListener('touchmove', handleTouchMove);
 			container.removeEventListener('touchend', handleTouchEnd);
 			splashVisObserver.disconnect();
+			cancelAnimationFrame(frameId);
 		};
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [
@@ -231,11 +225,13 @@ function SplashCursor({
 				ref={canvasRef}
 				id='fluid'
 				style={{
-					position: 'absolute',
+					// Viewport-sized: a page-tall canvas made the fluid sim shade
+					// millions of pixels per frame.
+					position: 'fixed',
 					top: 0,
 					left: 0,
-					width: '100%',
-					height: '100%',
+					width: '100vw',
+					height: '100svh',
 					pointerEvents: 'none',
 					zIndex: 0,
 				}}

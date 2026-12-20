@@ -60,7 +60,7 @@ export default function ParticleNetwork({
 
 		function resize() {
 			const rect = container!.getBoundingClientRect();
-			const dpr = window.devicePixelRatio || 1;
+			const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 			w = rect.width;
 			h = rect.height;
 			canvas!.width = w * dpr;
@@ -149,7 +149,7 @@ export default function ParticleNetwork({
 		<div
 			ref={containerRef}
 			style={{
-				position: 'absolute',
+				position: 'fixed',
 				inset: 0,
 				pointerEvents: 'none',
 				zIndex: 1,

@@ -87,7 +87,7 @@ export function wrap(value: number, min: number, max: number): number {
 }
 
 export function scaleByPixelRatio(input: number): number {
-	const pixelRatio = window.devicePixelRatio || 1;
+	const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
 	return Math.floor(input * pixelRatio);
 }
 
