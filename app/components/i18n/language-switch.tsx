@@ -63,12 +63,16 @@ export default function LanguageSwitch() {
 				toggleLanguage();
 				return;
 			}
+			// Scopes the bordered circle reveal in tailwind.css to the language switch.
+			const root = document.documentElement;
+			root.dataset.transition = 'language';
 			const transition = document.startViewTransition(() => {
 				toggleLanguage();
 			});
 			transitionRef.current = transition;
-			transition.finished.then(() => {
+			transition.finished.finally(() => {
 				transitionRef.current = null;
+				delete root.dataset.transition;
 			});
 			return;
 		}

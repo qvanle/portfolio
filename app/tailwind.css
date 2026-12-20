@@ -189,10 +189,55 @@ html[data-page-transition="backward"]::view-transition-new(root) {
 	}
 }
 
+/* Language switch: the same circle, with a 5px primary-coloured border on its
+   edge. The new page is clipped to radius --reveal-r, the old page is masked
+   out up to --reveal-r + 5px, and the group background shows in between. */
+@property --reveal-r {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+
+html[data-transition="language"]::view-transition-group(theme) {
+	background: var(--color-primary-500);
+}
+
+html[data-transition="language"]::view-transition-new(theme) {
+	clip-path: circle(var(--reveal-r) at top right);
+	animation: reveal-radius 0.65s ease-out both;
+}
+
+html[data-transition="language"]::view-transition-old(theme) {
+	mask-image: radial-gradient(
+		circle at top right,
+		transparent calc(var(--reveal-r) + 5px),
+		#000 calc(var(--reveal-r) + 5px)
+	);
+	animation: reveal-radius 0.65s ease-out both;
+}
+
+@keyframes reveal-radius {
+	from {
+		--reveal-r: 0px;
+	}
+	to {
+		--reveal-r: 150vmax;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	::view-transition-new(theme) {
 		animation: none;
 		clip-path: none;
+	}
+	html[data-transition="language"]::view-transition-group(theme) {
+		background: none;
+	}
+	html[data-transition="language"]::view-transition-new(theme),
+	html[data-transition="language"]::view-transition-old(theme) {
+		animation: none;
+		clip-path: none;
+		mask-image: none;
 	}
 }
 
