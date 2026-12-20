@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 
 export default function ParticleNetwork({
-	particleCount = 45,
+	particleCount = 35,
 	connectionDistance = 120,
 	particleSpeed = 0.3,
 	lineOpacity = 0.15,

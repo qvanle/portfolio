@@ -25,7 +25,7 @@ export default function HomePage({ posts }: HomePageProps) {
 	const copy = getSiteCopy(language);
 
 	return (
-		<PageShell splashCursorSize='small' particleCount={60}>
+		<PageShell splashCursorSize='small'>
 			<div className='pb-20'>
 				<Hero />
 
