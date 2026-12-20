@@ -186,7 +186,7 @@ export default function TopbarNav() {
 				data-topbar-pill
 				className='fixed left-1/2 top-4 z-50 hidden -translate-x-1/2 lg:block'
 			>
-				<nav className='flex items-center gap-1 rounded-full border border-black/10 bg-white/90 px-2 py-2 shadow-lg shadow-black/5 backdrop-blur-md dark:border-white/10 dark:bg-black/80 dark:shadow-black/30'>
+				<nav className='flex items-center gap-1 rounded-full border border-black/10 bg-white/95 px-2 py-2 shadow-lg shadow-black/5 dark:border-white/10 dark:bg-black/90 dark:shadow-black/30'>
 					{navigationItems.map((item) => (
 						<NavItem
 							key={item.label}
@@ -204,7 +204,7 @@ export default function TopbarNav() {
 					aria-label={copy.controls.navOpenLabel}
 					aria-expanded={isOpen}
 					onClick={() => setIsOpen((value) => !value)}
-					className='inline-flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white/90 text-black shadow-lg shadow-black/5 backdrop-blur-md transition-colors hover:text-primary-500 dark:border-white/10 dark:bg-black/80 dark:text-white dark:shadow-black/30'
+					className='inline-flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white/95 text-black shadow-lg shadow-black/5 transition-colors hover:text-primary-500 dark:border-white/10 dark:bg-black/90 dark:text-white dark:shadow-black/30'
 					data-skip-splash-cursor
 				>
 					{isOpen ? <XIcon className='h-5 w-5' /> : <MenuIcon />}

@@ -85,7 +85,7 @@ export default function LanguageSwitch() {
 					: 'Đổi ngôn ngữ sang tiếng Anh'
 			}
 			className={classNames(
-				'inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white/90 text-black shadow-lg shadow-black/5 backdrop-blur-md transition-colors hover:text-primary-500 dark:border-white/10 dark:bg-black/80 dark:text-white dark:shadow-black/30',
+				'inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/10 bg-white/95 text-black shadow-lg shadow-black/5 transition-colors hover:text-primary-500 dark:border-white/10 dark:bg-black/90 dark:text-white dark:shadow-black/30',
 			)}
 			whileTap={{
 				scale: 0.7,
