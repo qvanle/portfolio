@@ -75,7 +75,7 @@ export default function Hero() {
 				</motion.div>
 			</div>
 
-			<div className='absolute bottom-8 left-1/2 -translate-x-1/2 animate-bounce'>
+			<div className='absolute bottom-8 left-1/2 -translate-x-1/2 motion-safe:animate-bounce'>
 				<svg
 					aria-hidden='true'
 					viewBox='0 0 24 24'

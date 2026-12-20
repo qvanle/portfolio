@@ -1,6 +1,7 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useReducedMotion } from 'motion/react';
+import { type ReactNode, useEffect, useState } from 'react';
 import ParticleNetwork from '../particle-network';
 import SplashCursor from '../splash-cursor';
 import TopbarNav from './topbar-nav';
@@ -29,17 +30,31 @@ export default function PageShell({
 		PRESSURE_ITERATIONS: 10,
 	};
 
+	const reduceMotion = useReducedMotion();
+	// Decided after mount so the server render and the first client render match.
+	const [touchOnly, setTouchOnly] = useState<boolean | null>(null);
+
+	useEffect(() => {
+		setTouchOnly(window.matchMedia('(hover: none)').matches);
+	}, []);
+
+	const mounted = touchOnly !== null;
+	const showParticles = mounted && reduceMotion !== true;
+	const showSplash = showParticles && touchOnly === false;
+
+	// SplashCursor always wraps the page, so toggling the effect never remounts it.
 	return (
 		<main className='relative min-h-svh overflow-hidden'>
 			<TopbarNav />
 			<SplashCursor
+				disabled={!showSplash}
 				containerClassName='min-h-svh w-screen'
 				usePrimaryColors={true}
 				COLOR_UPDATE_SPEED={6}
 				{...splashProps}
 				{...splashPerf}
 			>
-				<ParticleNetwork particleCount={particleCount} />
+				{showParticles && <ParticleNetwork particleCount={particleCount} />}
 				<div className='relative z-10 min-h-svh'>{children}</div>
 			</SplashCursor>
 		</main>

@@ -23,6 +23,7 @@ function SplashCursor({
 	BACK_COLOR = { r: 0.5, g: 0, b: 0 },
 	TRANSPARENT = true,
 	usePrimaryColors = false,
+	disabled = false,
 	children,
 	className,
 	containerClassName,
@@ -42,6 +43,8 @@ function SplashCursor({
 	BACK_COLOR?: { r: number; g: number; b: number };
 	TRANSPARENT?: boolean;
 	usePrimaryColors?: boolean;
+	/** Renders only the children: no canvas, no WebGL. */
+	disabled?: boolean;
 	children?: React.ReactNode;
 	className?: string;
 	containerClassName?: string;
@@ -50,6 +53,7 @@ function SplashCursor({
 	const containerRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
+		if (disabled) return;
 		const canvas = canvasRef.current;
 		const container = containerRef.current;
 		if (!canvas || !container) return;
@@ -233,6 +237,7 @@ function SplashCursor({
 		BACK_COLOR,
 		TRANSPARENT,
 		usePrimaryColors,
+		disabled,
 	]);
 
 	return (
@@ -240,21 +245,23 @@ function SplashCursor({
 			ref={containerRef}
 			className={classNames('relative overflow-hidden', containerClassName)}
 		>
-			<canvas
-				ref={canvasRef}
-				id='fluid'
-				style={{
-					// Viewport-sized: a page-tall canvas made the fluid sim shade
-					// millions of pixels per frame.
-					position: 'fixed',
-					top: 0,
-					left: 0,
-					width: '100vw',
-					height: '100svh',
-					pointerEvents: 'none',
-					zIndex: 0,
-				}}
-			/>
+			{!disabled && (
+				<canvas
+					ref={canvasRef}
+					id='fluid'
+					style={{
+						// Viewport-sized: a page-tall canvas made the fluid sim shade
+						// millions of pixels per frame.
+						position: 'fixed',
+						top: 0,
+						left: 0,
+						width: '100vw',
+						height: '100svh',
+						pointerEvents: 'none',
+						zIndex: 0,
+					}}
+				/>
+			)}
 			<div className={classNames('relative z-10', className)}>{children}</div>
 		</div>
 	);

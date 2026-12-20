@@ -1,3 +1,4 @@
+import MotionProvider from 'app/components/providers/motion-provider';
 import ThemeProvider from 'app/components/providers/ThemeProvider';
 import classNames from 'classnames';
 import type { Metadata, Viewport } from 'next';
@@ -77,10 +78,12 @@ export default function RootLayout({ children }: RootLayoutProps) {
 					defaultTheme='light'
 					themes={['dark', 'light']}
 				>
-					<LanguageProvider initialLanguage='en'>
-						<TopRightControls />
-						{children}
-					</LanguageProvider>
+					<MotionProvider>
+						<LanguageProvider initialLanguage='en'>
+							<TopRightControls />
+							{children}
+						</LanguageProvider>
+					</MotionProvider>
 				</ThemeProvider>
 			</body>
 		</html>
