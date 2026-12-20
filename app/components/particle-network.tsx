@@ -120,7 +120,7 @@ export default function ParticleNetwork({
 			ctx!.strokeStyle = `rgba(${c},${c},${c},${lineOpacity * 0.6})`;
 			ctx!.stroke();
 
-			ctx!.fillStyle = `rgba(${c},${c},${c},0.7)`;
+			ctx!.fillStyle = `rgba(${c},${c},${c},0.4)`;
 			ctx!.beginPath();
 			for (let i = 0; i < count; i++) {
 				ctx!.moveTo(px[i] + radii[i], py[i]);
