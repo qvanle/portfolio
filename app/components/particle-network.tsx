@@ -28,7 +28,6 @@ export default function ParticleNetwork({
 		let h = 0;
 		let dark = document.documentElement.classList.contains('dark');
 		let lastFrame = 0;
-		let visible = true;
 		const isMobile = window.innerWidth < 768;
 		const count = isMobile ? Math.min(particleCount, 20) : particleCount;
 		const dist = isMobile
@@ -50,13 +49,14 @@ export default function ParticleNetwork({
 			attributeFilter: ['class'],
 		});
 
-		const visibilityObserver = new IntersectionObserver(
-			([entry]) => {
-				visible = entry.isIntersecting;
-			},
-			{ threshold: 0 },
-		);
-		visibilityObserver.observe(container);
+		const handleVisibilityChange = () => {
+			cancelAnimationFrame(animationId);
+			if (!document.hidden) {
+				lastFrame = 0;
+				animationId = requestAnimationFrame(animate);
+			}
+		};
+		document.addEventListener('visibilitychange', handleVisibilityChange);
 
 		function resize() {
 			const rect = container!.getBoundingClientRect();
@@ -83,7 +83,6 @@ export default function ParticleNetwork({
 		function animate(now: number) {
 			animationId = requestAnimationFrame(animate);
 
-			if (!visible || document.hidden) return;
 			const delta = now - lastFrame;
 			if (delta < frameInterval) return;
 			lastFrame = now - (delta % frameInterval);
@@ -141,7 +140,7 @@ export default function ParticleNetwork({
 			cancelAnimationFrame(animationId);
 			resizeObserver.disconnect();
 			themeObserver.disconnect();
-			visibilityObserver.disconnect();
+			document.removeEventListener('visibilitychange', handleVisibilityChange);
 		};
 	}, [particleCount, connectionDistance, particleSpeed, lineOpacity]);
 

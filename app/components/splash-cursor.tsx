@@ -76,22 +76,35 @@ function SplashCursor({
 		const simulation = new FluidSimulation(canvas, config);
 		const pointer = simulation.pointers[0];
 
-		let splashVisible = true;
-		const splashVisObserver = new IntersectionObserver(
-			([entry]) => {
-				splashVisible = entry.isIntersecting;
-			},
-			{ threshold: 0 },
-		);
-		splashVisObserver.observe(container);
-
+		// Stop the loop once the dye has faded after the last input.
+		const IDLE_MS = 2000;
+		let lastInputTime = Date.now();
+		let running = true;
 		let frameId = 0;
 		function updateFrame() {
+			if (Date.now() - lastInputTime > IDLE_MS) {
+				running = false;
+				return;
+			}
 			frameId = requestAnimationFrame(updateFrame);
 			const dt = simulation.beginFrame();
-			if (!splashVisible || document.hidden) return;
 			simulation.stepAndRender(dt);
 		}
+
+		function wake() {
+			lastInputTime = Date.now();
+			if (running || document.hidden) return;
+			running = true;
+			simulation.resetClock();
+			frameId = requestAnimationFrame(updateFrame);
+		}
+
+		const handleVisibilityChange = () => {
+			if (document.hidden) {
+				cancelAnimationFrame(frameId);
+				running = false;
+			}
+		};
 
 		// Helper to check if element should skip splash cursor
 		function shouldSkipSplash(target: EventTarget | null): boolean {
@@ -116,6 +129,7 @@ function SplashCursor({
 
 		const handleMouseDown = (e: MouseEvent) => {
 			if (shouldSkipSplash(e.target)) return;
+			wake();
 
 			const pos = getRelativePosition(e.clientX, e.clientY);
 			const posX = scaleByPixelRatio(pos.x);
@@ -127,6 +141,7 @@ function SplashCursor({
 		let firstMouseMove = true;
 		const handleMouseMove = (e: MouseEvent) => {
 			if (shouldSkipSplash(e.target)) return;
+			wake();
 
 			const pos = getRelativePosition(e.clientX, e.clientY);
 			const posX = scaleByPixelRatio(pos.x);
@@ -144,6 +159,7 @@ function SplashCursor({
 
 		const handleTouchStart = (e: TouchEvent) => {
 			if (shouldSkipSplash(e.target)) return;
+			wake();
 
 			const touches = e.targetTouches;
 			for (let i = 0; i < touches.length; i++) {
@@ -161,6 +177,7 @@ function SplashCursor({
 
 		const handleTouchMove = (e: TouchEvent) => {
 			if (shouldSkipSplash(e.target)) return;
+			wake();
 
 			const touches = e.targetTouches;
 			for (let i = 0; i < touches.length; i++) {
@@ -172,29 +189,31 @@ function SplashCursor({
 		};
 
 		const handleTouchEnd = (e: TouchEvent) => {
+			lastInputTime = Date.now();
 			const touches = e.changedTouches;
 			for (let i = 0; i < touches.length; i++) {
 				simulation.updatePointerUpData(pointer);
 			}
 		};
 
-		// Attach event listeners to container
-		container.addEventListener('mousedown', handleMouseDown);
-		container.addEventListener('mousemove', handleMouseMove);
-		container.addEventListener('touchstart', handleTouchStart);
-		container.addEventListener('touchmove', handleTouchMove, false);
-		container.addEventListener('touchend', handleTouchEnd);
+		const listenerOptions = { passive: true } as const;
+		window.addEventListener('mousedown', handleMouseDown, listenerOptions);
+		window.addEventListener('mousemove', handleMouseMove, listenerOptions);
+		window.addEventListener('touchstart', handleTouchStart, listenerOptions);
+		window.addEventListener('touchmove', handleTouchMove, listenerOptions);
+		window.addEventListener('touchend', handleTouchEnd, listenerOptions);
+		document.addEventListener('visibilitychange', handleVisibilityChange);
 
 		updateFrame();
 
 		// Cleanup
 		return () => {
-			container.removeEventListener('mousedown', handleMouseDown);
-			container.removeEventListener('mousemove', handleMouseMove);
-			container.removeEventListener('touchstart', handleTouchStart);
-			container.removeEventListener('touchmove', handleTouchMove);
-			container.removeEventListener('touchend', handleTouchEnd);
-			splashVisObserver.disconnect();
+			window.removeEventListener('mousedown', handleMouseDown);
+			window.removeEventListener('mousemove', handleMouseMove);
+			window.removeEventListener('touchstart', handleTouchStart);
+			window.removeEventListener('touchmove', handleTouchMove);
+			window.removeEventListener('touchend', handleTouchEnd);
+			document.removeEventListener('visibilitychange', handleVisibilityChange);
 			cancelAnimationFrame(frameId);
 		};
 		// eslint-disable-next-line react-hooks/exhaustive-deps

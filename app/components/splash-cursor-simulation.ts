@@ -311,6 +311,11 @@ export class FluidSimulation {
 		return dt;
 	}
 
+	/** Resets the clock so the first frame after an idle stop has a small dt. */
+	resetClock(): void {
+		this.lastUpdateTime = Date.now();
+	}
+
 	/** Runs one simulation step and renders it. Call only while visible. */
 	stepAndRender(dt: number): void {
 		if (this.resizeCanvas()) this.initFramebuffers();
