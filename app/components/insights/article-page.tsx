@@ -209,6 +209,7 @@ export default function ArticlePage({
 							<div className='mb-8 aspect-[2/1] max-h-[22rem] w-full overflow-hidden rounded-2xl'>
 								<img
 									src={post.image}
+									fetchPriority='high'
 									alt={post.title}
 									className={classNames(
 										'h-full w-full',

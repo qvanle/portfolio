@@ -47,6 +47,7 @@ export default function PostCard({
 			{post.image ? (
 				<div className='relative aspect-[16/8] w-full shrink-0 overflow-hidden'>
 					<img
+						loading='lazy'
 						src={post.image}
 						alt={post.title}
 						className={classNames(
