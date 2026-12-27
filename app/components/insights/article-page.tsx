@@ -8,6 +8,7 @@ import { memo, type Ref, useEffect, useRef, useState } from 'react';
 import type { SitePost } from '../../data/posts';
 import { categoryLabel, getSiteCopy } from '../../data/site-copy';
 import { merryWeather } from '../../fonts';
+import { runPostScript } from '../../lib/post-script';
 import { coverFit } from '../../lib/site-config';
 import { useLanguage } from '../i18n/language-provider';
 import Footer from '../site/footer';
@@ -21,18 +22,23 @@ const PostBody = memo(function PostBody({
 	id,
 	styles,
 	body,
+	full,
 	ref,
 }: {
 	id: string;
 	styles?: string;
 	body: string;
+	full: boolean;
 	ref: Ref<HTMLDivElement>;
 }) {
 	return (
 		<div
 			ref={ref}
 			data-blog-post={id}
-			className='post-body [&_h2]:scroll-mt-24 [&_h3]:scroll-mt-24'
+			// .post-body puts a post on the site's own type; a full-layout post has its own.
+			className={
+				full ? undefined : 'post-body [&_h2]:scroll-mt-24 [&_h3]:scroll-mt-24'
+			}
 		>
 			{styles && <style dangerouslySetInnerHTML={{ __html: styles }} />}
 			<div dangerouslySetInnerHTML={{ __html: body }} />
@@ -57,6 +63,8 @@ const gradients = [
 
 function formatPostDate(value: string, locale: 'en' | 'vi') {
 	return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
+		// The build runs in UTC; one fixed zone keeps server and browser on the same day.
+		timeZone: 'Asia/Ho_Chi_Minh',
 		weekday: 'long',
 		month: 'long',
 		day: 'numeric',
@@ -152,6 +160,15 @@ export default function ArticlePage({
 		};
 	}, [toc]);
 
+	// The post's own script.js, if it has one. Re-run when the body HTML changes,
+	// because the elements it was holding are gone.
+	const { script, body } = post;
+	useEffect(() => {
+		const root = articleRef.current;
+		if (!root || !script || !body) return;
+		return runPostScript(root, script, post.language);
+	}, [script, body, post.language]);
+
 	const jump = (event: React.MouseEvent, id: string) => {
 		event.preventDefault();
 		document.getElementById(id)?.scrollIntoView({
@@ -178,14 +195,120 @@ export default function ArticlePage({
 			</li>
 		));
 
+	const progressBar = (
+		<div
+			ref={barRef}
+			aria-hidden='true'
+			className='fixed top-0 right-0 left-0 z-[60] h-[3px] origin-left bg-primary-500'
+			style={{ transform: 'scaleX(0)' }}
+		/>
+	);
+
+	const tags = post.tags.length > 0 && (
+		<ul className='mt-4 flex flex-wrap gap-2'>
+			{post.tags.map((tag) => (
+				<li
+					key={tag}
+					className='rounded-full border border-black/10 px-3 py-1 text-xs text-black/55 dark:border-white/15 dark:text-white/50'
+				>
+					{tag}
+				</li>
+			))}
+		</ul>
+	);
+
+	const neighbours = (
+		<div className='mt-16 grid gap-6 border-t border-black/8 pt-8 sm:grid-cols-2 dark:border-white/8'>
+			{prev ? (
+				<Link
+					href={`/insights/${prev.slug}`}
+					className='group block'
+					data-skip-splash-cursor
+				>
+					<span className='text-xs uppercase tracking-[0.2em] text-black/40 dark:text-white/40'>
+						← {copy.insights.older}
+					</span>
+					<span className='mt-2 block font-medium transition-colors group-hover:text-primary-500'>
+						{prev.title}
+					</span>
+				</Link>
+			) : (
+				<div />
+			)}
+			{next ? (
+				<Link
+					href={`/insights/${next.slug}`}
+					className='group block text-right'
+					data-skip-splash-cursor
+				>
+					<span className='text-xs uppercase tracking-[0.2em] text-black/40 dark:text-white/40'>
+						{copy.insights.newer} →
+					</span>
+					<span className='mt-2 block font-medium transition-colors group-hover:text-primary-500'>
+						{next.title}
+					</span>
+				</Link>
+			) : (
+				<div />
+			)}
+		</div>
+	);
+
+	const related = relatedPosts.length > 0 && (
+		<div className='mt-16 border-t border-black/8 pt-10 dark:border-white/8'>
+			<p className='mb-6 text-xs uppercase tracking-[0.28em] text-black/40 dark:text-white/40'>
+				{copy.insights.relatedLabel}
+			</p>
+			<div className='grid gap-6 sm:grid-cols-2 lg:grid-cols-3'>
+				{relatedPosts.map((related, i) => (
+					<PostCard
+						key={related.slug}
+						post={related}
+						index={i}
+						locale={language}
+						href={`/insights/${related.slug}`}
+					/>
+				))}
+			</div>
+		</div>
+	);
+
+	if (post.layout === 'full' && post.body) {
+		return (
+			<PageShell article>
+				{progressBar}
+				<PostBody
+					ref={articleRef}
+					id={post.id}
+					styles={post.styles}
+					body={post.body}
+					full
+				/>
+				<div className='mx-auto max-w-6xl px-6 pt-16 pb-16 sm:px-8 lg:px-16'>
+					<p className='text-sm text-black/50 dark:text-white/45'>
+						<Link
+							href='/insights'
+							className='transition-colors hover:text-primary-500'
+							data-skip-splash-cursor
+						>
+							← {copy.insights.backLabel}
+						</Link>
+						{' · '}
+						{formatPostDate(post.publishedAt, language)} ·{' '}
+						{copy.insights.readingTime(post.readingMinutes ?? 1)}
+					</p>
+					{tags}
+					{neighbours}
+					{related}
+				</div>
+				<Footer />
+			</PageShell>
+		);
+	}
+
 	return (
 		<PageShell article>
-			<div
-				ref={barRef}
-				aria-hidden='true'
-				className='fixed top-0 right-0 left-0 z-[60] h-[3px] origin-left bg-primary-500'
-				style={{ transform: 'scaleX(0)' }}
-			/>
+			{progressBar}
 			<div className='mx-auto max-w-6xl px-6 pt-28 pb-16 sm:px-8 lg:px-16'>
 				<div className='xl:grid xl:grid-cols-[minmax(0,1fr)_14rem] xl:gap-12'>
 					<div className='min-w-0 max-w-3xl'>
@@ -238,18 +361,7 @@ export default function ArticlePage({
 								{formatPostDate(post.publishedAt, language)} ·{' '}
 								{copy.insights.readingTime(post.readingMinutes ?? 1)}
 							</p>
-							{post.tags.length > 0 && (
-								<ul className='mt-4 flex flex-wrap gap-2'>
-									{post.tags.map((tag) => (
-										<li
-											key={tag}
-											className='rounded-full border border-black/10 px-3 py-1 text-xs text-black/55 dark:border-white/15 dark:text-white/50'
-										>
-											{tag}
-										</li>
-									))}
-								</ul>
-							)}
+							{tags}
 						</header>
 
 						{toc.length >= 2 && (
@@ -277,6 +389,7 @@ export default function ArticlePage({
 								id={post.id}
 								styles={post.styles}
 								body={post.body}
+								full={false}
 							/>
 						) : (
 							<div ref={articleRef}>
@@ -286,40 +399,7 @@ export default function ArticlePage({
 							</div>
 						)}
 
-						<div className='mt-16 grid gap-6 border-t border-black/8 pt-8 sm:grid-cols-2 dark:border-white/8'>
-							{prev ? (
-								<Link
-									href={`/insights/${prev.slug}`}
-									className='group block'
-									data-skip-splash-cursor
-								>
-									<span className='text-xs uppercase tracking-[0.2em] text-black/40 dark:text-white/40'>
-										← {copy.insights.older}
-									</span>
-									<span className='mt-2 block font-medium transition-colors group-hover:text-primary-500'>
-										{prev.title}
-									</span>
-								</Link>
-							) : (
-								<div />
-							)}
-							{next ? (
-								<Link
-									href={`/insights/${next.slug}`}
-									className='group block text-right'
-									data-skip-splash-cursor
-								>
-									<span className='text-xs uppercase tracking-[0.2em] text-black/40 dark:text-white/40'>
-										{copy.insights.newer} →
-									</span>
-									<span className='mt-2 block font-medium transition-colors group-hover:text-primary-500'>
-										{next.title}
-									</span>
-								</Link>
-							) : (
-								<div />
-							)}
-						</div>
+						{neighbours}
 					</div>
 
 					{toc.length >= 2 && (
@@ -344,24 +424,7 @@ export default function ArticlePage({
 					)}
 				</div>
 
-				{relatedPosts.length > 0 && (
-					<div className='mt-16 border-t border-black/8 pt-10 dark:border-white/8'>
-						<p className='mb-6 text-xs uppercase tracking-[0.28em] text-black/40 dark:text-white/40'>
-							{copy.insights.relatedLabel}
-						</p>
-						<div className='grid gap-6 sm:grid-cols-2 lg:grid-cols-3'>
-							{relatedPosts.map((related, i) => (
-								<PostCard
-									key={related.slug}
-									post={related}
-									index={i}
-									locale={language}
-									href={`/insights/${related.slug}`}
-								/>
-							))}
-						</div>
-					</div>
-				)}
+				{related}
 			</div>
 			<Footer />
 		</PageShell>

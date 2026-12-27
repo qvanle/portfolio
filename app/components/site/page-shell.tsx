@@ -47,7 +47,9 @@ export default function PageShell({
 
 	// SplashCursor always wraps the page, so toggling the effect never remounts it.
 	return (
-		<main className='relative min-h-svh overflow-hidden'>
+		// overflow-clip, not hidden: hidden makes a scroll container, which stops
+		// position: sticky inside the page from sticking.
+		<main className='relative min-h-svh overflow-clip'>
 			{article ? <TopbarNav hideOnScroll /> : <TopbarNav />}
 			<SplashCursor
 				disabled={!showSplash}

@@ -44,6 +44,21 @@ describe('blog content reader', () => {
 		vi.unstubAllGlobals();
 	});
 
+	it('reads a post script, treats 404 as none and fails on other errors', async () => {
+		const { getPostScript } = await import('./posts');
+		const respond = (body: string | null, status: number) =>
+			vi.stubGlobal(
+				'fetch',
+				vi.fn(async () => new Response(body, { status })),
+			);
+		respond('export default () => {}', 200);
+		expect(await getPostScript(postId)).toBe('export default () => {}');
+		respond(null, 404);
+		expect(await getPostScript(postId)).toBeNull();
+		respond(null, 503);
+		await expect(getPostScript(postId)).rejects.toThrow('503');
+	});
+
 	it('lists localized featured and latest posts from the precomputed feeds', async () => {
 		const { getHomePosts } = await import('./posts');
 		const result = await getHomePosts('en');

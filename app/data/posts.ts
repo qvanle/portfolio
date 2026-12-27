@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { createHash } from 'node:crypto';
 import postcss from 'postcss';
 import prefixSelector from 'postcss-prefix-selector';
 import sanitizeHtml from 'sanitize-html';
@@ -14,6 +15,12 @@ import {
 } from './article-html';
 import type { Language } from './site-copy';
 
+export interface PostScript {
+	src: string;
+	/** Where the post's own files live; `assetUrl('assets/x.jpg')` resolves against it. */
+	assetBase: string;
+}
+
 export interface SitePost {
 	id: string;
 	title: string;
@@ -27,6 +34,9 @@ export interface SitePost {
 	category?: string;
 	body?: string;
 	styles?: string;
+	script?: PostScript;
+	/** `full`: the post draws the whole page itself, title included. */
+	layout?: 'full';
 	alternateSlug?: string;
 	language: Language;
 	readingMinutes?: number;
@@ -227,12 +237,17 @@ function sanitizeArticle(html: string, baseUrl: string) {
 			'polygon',
 			'rect',
 			'video',
+			// For the post's script.js: something to draw on and something to press.
+			'canvas',
+			'button',
 		],
 		allowedAttributes: {
 			'*': ['class', 'id', 'aria-*', 'data-*'],
 			a: ['href', 'target', 'rel', 'title'],
 			img: ['src', 'srcset', 'sizes', 'alt', 'width', 'height', 'loading'],
 			source: ['src', 'srcset', 'type', 'media'],
+			canvas: ['width', 'height'],
+			button: ['type', 'disabled'],
 			video: ['src', 'poster', 'controls', 'preload', 'muted', 'loop'],
 			// The parser lowercases attribute names; browsers restore viewBox on SVG.
 			svg: ['viewbox', 'fill', 'stroke', 'aria-hidden'],
@@ -297,18 +312,36 @@ async function scopeArticleCss(css: string, postId: string, baseUrl: string) {
 	return result.css;
 }
 
+/**
+ * A post may ship one optional `content/script.js`, shared by both languages.
+ * Only the owner can publish to the content bucket, so it runs unsanitized; any
+ * `<script>` inside the article HTML is still dropped. Missing file: no script.
+ */
+export async function getPostScript(postId: string): Promise<string | null> {
+	const response = await fetch(
+		`${getBlogContentUrl()}/${postId}/content/script.js`,
+		{ next: { revalidate: INDEX_REVALIDATE_SECONDS } },
+	);
+	if (response.status === 404) return null;
+	if (!response.ok) {
+		throw new Error(`Post script ${postId} failed with ${response.status}`);
+	}
+	return response.text();
+}
+
 async function loadArticle(
 	post: SitePost,
 	language: Language,
 ): Promise<SitePost> {
 	const baseUrl = `${getBlogContentUrl()}/${post.id}/content/`;
-	const [htmlResponse, cssResponse] = await Promise.all([
+	const [htmlResponse, cssResponse, script] = await Promise.all([
 		fetch(`${baseUrl}index_${language}.html`, {
 			next: { revalidate: INDEX_REVALIDATE_SECONDS },
 		}),
 		fetch(`${baseUrl}styles.css`, {
 			next: { revalidate: INDEX_REVALIDATE_SECONDS },
 		}),
+		getPostScript(post.id),
 	]);
 	if (!htmlResponse.ok || !cssResponse.ok) {
 		throw new Error(`Article assets unavailable for ${post.id}/${language}`);
@@ -317,13 +350,24 @@ async function loadArticle(
 		htmlResponse.text(),
 		cssResponse.text(),
 	]);
-	const body = removeDuplicateTitle(sanitizeArticle(html, baseUrl), post.title);
+	const sanitized = sanitizeArticle(html, baseUrl);
+	// A post opts in with <article data-layout="full">.
+	const full = /<article\b[^>]*\bdata-layout="full"/.test(sanitized);
+	const body = full ? sanitized : removeDuplicateTitle(sanitized, post.title);
 	return {
 		...post,
+		layout: full ? 'full' : undefined,
 		body,
 		toc: collectToc(body),
 		readingMinutes: readingMinutes(body),
 		styles: await scopeArticleCss(css, post.id, baseUrl),
+		script: script
+			? {
+					// The hash makes an updated script a new URL, past the host's cache.
+					src: `/post-scripts/${post.id}.js?v=${createHash('sha256').update(script).digest('hex').slice(0, 10)}`,
+					assetBase: baseUrl,
+				}
+			: undefined,
 	};
 }
 
@@ -429,6 +473,18 @@ export async function getAllPostRoutes() {
 				alternateSlug: alternateSlug ? String(alternateSlug) : undefined,
 			}),
 		);
+	} finally {
+		database.close();
+	}
+}
+
+export async function getPostIds() {
+	const database = await openDatabase();
+	try {
+		const result = database.exec(
+			"SELECT id FROM posts WHERE status = 'published'",
+		)[0];
+		return result ? result.values.map(([id]) => String(id)) : [];
 	} finally {
 		database.close();
 	}

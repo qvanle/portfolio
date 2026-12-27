@@ -24,6 +24,8 @@ const gradients = [
 
 function formatPostDate(value: string, locale: 'en' | 'vi') {
 	return new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', {
+		// The build runs in UTC; one fixed zone keeps server and browser on the same day.
+		timeZone: 'Asia/Ho_Chi_Minh',
 		month: 'short',
 		day: '2-digit',
 		year: 'numeric',

@@ -243,7 +243,7 @@ function SplashCursor({
 	return (
 		<div
 			ref={containerRef}
-			className={classNames('relative overflow-hidden', containerClassName)}
+			className={classNames('relative overflow-clip', containerClassName)}
 		>
 			{!disabled && (
 				<canvas

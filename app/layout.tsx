@@ -5,7 +5,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { LanguageProvider } from './components/i18n/language-provider';
 import TopRightControls from './components/layouts/top-right-controls/top-right-controls';
-import { merryWeather, mukta } from './fonts';
+import { jakarta, merryWeather, mukta } from './fonts';
 import { siteDescription, siteName, siteUrl } from './lib/site-config';
 import './tailwind.css';
 
@@ -63,6 +63,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
 			className={classNames(
 				mukta.className,
 				merryWeather.variable,
+				jakarta.variable,
 				'scroll-smooth',
 			)}
 		>
