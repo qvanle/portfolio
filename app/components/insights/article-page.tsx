@@ -87,7 +87,7 @@ export default function ArticlePage({
 	relatedPosts,
 }: ArticlePageProps) {
 	const router = useRouter();
-	const { language } = useLanguage();
+	const { language, setLanguage } = useLanguage();
 	const copy = getSiteCopy(language);
 	const reduceMotion = useReducedMotion();
 	const gradientIndex = gradientIndexForSlug(post.slug);
@@ -96,24 +96,31 @@ export default function ArticlePage({
 	const barRef = useRef<HTMLDivElement>(null);
 	const [activeId, setActiveId] = useState<string | null>(null);
 
-	// Each post is a static page in one language; follow the reader's language
-	// to the translated slug, on arrival and whenever they switch.
-	const switched = useRef(false);
+	// Each post is a static page in one language. The link decides: on arrival the
+	// site takes the post's language, so a shared link never opens a translation.
+	// Only the reader switching language on the page moves them to the other slug.
+	const seen = useRef<{ slug: string; language: string } | null>(null);
 	useEffect(() => {
-		let target = language;
-		if (!switched.current) {
-			switched.current = true;
-			try {
-				const stored = window.localStorage.getItem('site-language');
-				if (stored === 'en' || stored === 'vi') target = stored;
-			} catch {
-				// ignore storage failures
-			}
-		}
-		if (target !== post.language && post.alternateSlug) {
+		const before = seen.current;
+		seen.current = { slug: post.slug, language };
+		if (before?.slug !== post.slug) {
+			// Also when they already match: the saved language is read just after this.
+			setLanguage(post.language);
+		} else if (
+			before.language !== language &&
+			language !== post.language &&
+			post.alternateSlug
+		) {
 			router.replace(`/insights/${post.alternateSlug}`);
 		}
-	}, [language, post.language, post.alternateSlug, router]);
+	}, [
+		language,
+		setLanguage,
+		post.slug,
+		post.language,
+		post.alternateSlug,
+		router,
+	]);
 
 	// One rAF-batched scroll handler: the progress bar is written straight to the
 	// element, and the active TOC heading is the last one past the top 30% of the
