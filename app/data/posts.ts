@@ -234,7 +234,8 @@ function sanitizeArticle(html: string, baseUrl: string) {
 			img: ['src', 'srcset', 'sizes', 'alt', 'width', 'height', 'loading'],
 			source: ['src', 'srcset', 'type', 'media'],
 			video: ['src', 'poster', 'controls', 'preload', 'muted', 'loop'],
-			svg: ['viewBox', 'fill', 'stroke', 'aria-hidden'],
+			// The parser lowercases attribute names; browsers restore viewBox on SVG.
+			svg: ['viewbox', 'fill', 'stroke', 'aria-hidden'],
 			path: ['d', 'fill', 'stroke', 'stroke-width'],
 			circle: ['cx', 'cy', 'r', 'fill', 'stroke'],
 			line: ['x1', 'x2', 'y1', 'y2', 'stroke'],

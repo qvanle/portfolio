@@ -4,7 +4,7 @@ import classNames from 'classnames';
 import { useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { memo, type Ref, useEffect, useRef, useState } from 'react';
 import type { SitePost } from '../../data/posts';
 import { categoryLabel, getSiteCopy } from '../../data/site-copy';
 import { merryWeather } from '../../fonts';
@@ -13,6 +13,32 @@ import { useLanguage } from '../i18n/language-provider';
 import Footer from '../site/footer';
 import PageShell from '../site/page-shell';
 import PostCard from '../site/post-card';
+
+// The post HTML lives in its own memoized component: the article re-renders on
+// every active-heading change, and without this React rewrote the body's
+// innerHTML each time, which restarted the post's CSS animations.
+const PostBody = memo(function PostBody({
+	id,
+	styles,
+	body,
+	ref,
+}: {
+	id: string;
+	styles?: string;
+	body: string;
+	ref: Ref<HTMLDivElement>;
+}) {
+	return (
+		<div
+			ref={ref}
+			data-blog-post={id}
+			className='post-body [&_h2]:scroll-mt-24 [&_h3]:scroll-mt-24'
+		>
+			{styles && <style dangerouslySetInnerHTML={{ __html: styles }} />}
+			<div dangerouslySetInnerHTML={{ __html: body }} />
+		</div>
+	);
+});
 
 interface ArticlePageProps {
 	post: SitePost;
@@ -245,16 +271,12 @@ export default function ArticlePage({
 						)}
 
 						{post.body ? (
-							<div
+							<PostBody
 								ref={articleRef}
-								data-blog-post={post.id}
-								className='post-body [&_h2]:scroll-mt-24 [&_h3]:scroll-mt-24'
-							>
-								{post.styles && (
-									<style dangerouslySetInnerHTML={{ __html: post.styles }} />
-								)}
-								<div dangerouslySetInnerHTML={{ __html: post.body }} />
-							</div>
+								id={post.id}
+								styles={post.styles}
+								body={post.body}
+							/>
 						) : (
 							<div ref={articleRef}>
 								<p className='text-lg leading-8 text-black/60 dark:text-white/55'>
