@@ -248,7 +248,10 @@ function sanitizeArticle(html: string, baseUrl: string) {
 			'*': (tagName, attributes) => {
 				const rewritten = { ...attributes };
 				for (const attribute of urlAttributes) {
-					if (rewritten[attribute]) {
+					// A link such as /insights/<slug> points at this site, not at the content host.
+					const isSiteLink =
+						tagName === 'a' && /^\/(?!\/)/.test(rewritten[attribute] ?? '');
+					if (rewritten[attribute] && !isSiteLink) {
 						rewritten[attribute] = resolveUrl(rewritten[attribute], baseUrl);
 					}
 				}
